@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT Service Desk</title>
+<meta name="claude:search" content="An IT service portal where a requester or an IT admin signs in and submits IT requests such as printer access, shared folder access or a locked account. Each request goes to the department manager for approval and is tracked to its result. Light green and white layout with a request catalog, forms and a status table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE a calm company service desk: plain words, nothing technical for staff
+   IDEA a paper service ticket: each request is a numbered stub that moves through approval and IT
+   PICTURE the ticket stub at the top of each request, with its route printed beside it
+   COLOUR pine green brand, cool paper white, mint highlight, amber for waiting, brick red for trouble
+   TYPE Schibsted Grotesk for titles and ticket numbers, Public Sans for text */
+:root{color-scheme:light;--bg:light-dark(#f3f6f5,#0c1311);--panel:light-dark(#ffffff,#131d1a);--ink:light-dark(#14201c,#e6eeeb);--mute:light-dark(#56665f,#97a8a1);--line:light-dark(#dce4e0,#24312c);--green:#0f4d40;--green2:light-dark(#11715c,#4cc0a2);--lime:light-dark(#dff2e6,#1d3a31);--coral:light-dark(#c4402f,#f07a68);--amber:light-dark(#a86400,#f2b35a);--ok:light-dark(#0a7a4b,#5fd39c)}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Schibsted Grotesk",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+:root[data-mode=dark]{color-scheme:dark}
+.hide{display:none!important}
+.mode{min-height:40px;min-width:40px;border-radius:8px;border:1px solid rgb(255 255 255/.35);background:transparent;color:#fff;display:grid;place-items:center;padding:0 10px}
+.mode svg{width:18px;height:18px}
+#login .mode{position:fixed;top:16px;right:16px;border-color:var(--line);color:var(--ink);background:var(--panel)}
+:root[data-mode=dark] .lbrand{color:var(--lime)}
+:root[data-mode=dark] .lbrand i{border-color:var(--lime)}
+
+/* login */
+#login{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--bg)}
+.lbrand{display:flex;align-items:center;gap:10px;font-family:"Schibsted Grotesk",sans-serif;font-weight:700;font-size:20px;color:var(--green)}
+.lbrand i{width:14px;height:14px;border-radius:50%;border:4px solid var(--green)}
+.route{padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;gap:28px;justify-content:center}
+.route h1{font-size:clamp(32px,4vw,48px);text-wrap:balance;max-width:14ch}
+.route p{margin:0;color:#cfe3dc;max-width:46ch}
+.line{position:relative;display:grid;gap:22px;padding-left:34px}
+.line::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;width:6px;border-radius:3px;background:var(--lime)}
+.stop{position:relative;display:flex;flex-direction:column}
+.stop::before{content:"";position:absolute;left:-31px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--green);border:5px solid var(--lime)}
+.stop.end::before{background:var(--lime)}
+.stop b{font-family:"Schibsted Grotesk";font-size:18px}
+.stop span{color:#bcd6cd;font-size:14px}
+.token{position:absolute;left:6px;z-index:1;width:16px;height:16px;border-radius:50%;background:var(--coral);top:6px;animation:ride 6s ease-in-out infinite}
+@keyframes ride{0%{top:6px}30%{top:calc(33% + 4px)}60%{top:calc(66% + 2px)}90%,100%{top:calc(100% - 18px)}}
+@media(prefers-reduced-motion:reduce){.token{animation:none}}
+.signin{width:min(440px,100%);background:var(--panel);color:var(--ink);padding:32px;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgb(0 0 0/.06);display:flex;flex-direction:column;justify-content:center;gap:18px}
+.signin h2{font-size:32px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:14px;font-weight:600}
+.field input,.field select,.field textarea{font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green2);outline:none}
+.req{color:var(--coral)}
+.btn{min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.btn.main{background:var(--green);border-color:var(--green);color:#fff}
+.btn.main:hover{background:#00594c}
+.btn.warn{color:var(--coral);border-color:color-mix(in srgb,var(--coral) 50%,transparent)}
+.err{color:var(--coral);font-size:14px;min-height:1.2em;margin:0}
+.demo{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:8px}
+.demo small{color:var(--mute);font-size:13px}
+.acct{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:52px}
+.acct:hover{border-color:var(--green2)}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--lime);color:var(--green)}
+.acct em{font-style:normal;font-size:13px;color:var(--mute)}
+.acct code{font-size:13px;color:var(--mute)}
+
+/* app */
+#app{min-height:100%;display:grid;grid-template-rows:auto 1fr}
+.top{display:flex;align-items:center;gap:14px;padding:10px max(2vw,16px);background:var(--green);color:#fff;flex-wrap:wrap}
+.brand{font-family:"Schibsted Grotesk";font-weight:700;font-size:18px;margin-right:auto;display:flex;gap:10px;align-items:center}
+.brand i{width:14px;height:14px;border-radius:50%;border:4px solid var(--lime)}
+.who{display:flex;gap:10px;align-items:center;font-size:14px}
+.who .av{width:30px;height:30px}
+.top .btn{background:transparent;color:#fff;border-color:#ffffff55;min-height:38px;padding:6px 14px}
+.body{display:grid;grid-template-columns:220px minmax(0,1fr)}
+nav{border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;background:var(--panel)}
+nav button{display:flex;gap:10px;justify-content:space-between;align-items:center;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;min-height:44px;font-weight:500;color:var(--mute)}
+nav button:hover{background:var(--bg);color:var(--ink)}
+nav button.on{background:var(--lime);color:var(--green)}
+nav .n{font-size:13px;background:var(--green);color:#fff;border-radius:10px;padding:0 8px}
+main{padding:clamp(18px,3vw,36px);max-width:1100px;width:100%}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.head h1{font-size:clamp(28px,3vw,36px)}
+.head p{margin:6px 0 0;color:var(--mute)}
+.find{position:relative;max-width:520px;margin-bottom:22px}
+.find input{width:100%;font-size:16px;padding:12px 14px 12px 42px;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:46px}
+.find input:focus{border-color:var(--green2);outline:none}
+.find svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--mute)}
+.grp{margin-bottom:24px}
+.grp h2{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 10px;letter-spacing:0}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.cat{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px 16px;text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;min-height:76px;transition:border-color .15s,box-shadow .15s}
+.cat:hover{border-color:var(--green2);box-shadow:0 4px 14px rgb(0 70 60/.08)}
+.cat .ic{width:42px;height:42px;border-radius:10px;background:var(--lime);display:grid;place-items:center}
+.cat .ic svg{width:22px;height:22px;color:var(--green)}
+.cat b{display:block;font-family:"Schibsted Grotesk";font-size:16px;line-height:1.3}
+.cat span{display:block;color:var(--mute);font-size:14px;line-height:1.4;margin-top:2px}
+.cat .go{color:var(--mute);font-size:22px;line-height:1}
+.tag{align-self:flex-start;font-size:13px;padding:1px 9px;border-radius:10px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+.tag.live{background:var(--lime);color:var(--green);border-color:transparent}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.5vw,24px)}
+.form{display:grid;gap:16px;max-width:680px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.back{border:0;background:none;color:var(--green2);font-weight:600;padding:0;margin-bottom:10px;min-height:32px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:18px}
+.stat{text-align:left;font:inherit;color:inherit;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font-family:"Schibsted Grotesk";font-size:clamp(28px,3vw,36px);line-height:1.1}
+.stat span{font-size:14px;color:var(--mute)}
+.stat.hot{background:color-mix(in srgb,var(--coral) 14%,var(--panel));border-color:transparent;color:var(--coral)}
+.stat.hot span{color:var(--coral)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:6px 14px;min-height:38px;font-size:14px}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--bg)}
+td .id{font-weight:600;white-space:nowrap}
+td small{display:block;color:var(--mute);font-size:13px}
+.st{display:inline-block;white-space:nowrap;font-size:13px;font-weight:600;padding:2px 10px;border-radius:10px}
+.st.Pending,.st.Waiting{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}
+.st.Running{background:color-mix(in srgb,var(--green2) 16%,transparent);color:var(--green2)}
+.st.Completed{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.st.Escalated,.st.Failed,.st.Rejected,.st.Blocked{background:color-mix(in srgb,var(--coral) 16%,transparent);color:var(--coral)}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+.track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 18px}
+.tk{position:relative;padding-top:26px;font-size:14px;color:var(--mute)}
+.tk::before{content:"";position:absolute;top:8px;left:0;right:0;height:5px;background:var(--line)}
+.tk::after{content:"";position:absolute;top:2px;left:0;width:17px;height:17px;border-radius:50%;background:var(--panel);border:4px solid var(--line)}
+.tk.done::before,.tk.done::after{background:var(--green2);border-color:var(--green2)}
+.tk.now::after{border-color:var(--green2);background:var(--lime)}
+.tk.bad::after{border-color:var(--coral);background:var(--coral)}
+.tk b{display:block;color:var(--ink);font-weight:600}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;font-size:15px;margin:0}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.reply{white-space:pre-wrap;font:14px/1.6 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto;max-height:340px;margin:0}
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 22px 40px}
+.tl li:last-child{padding-bottom:0}
+.tl li::before{content:"";position:absolute;left:11px;top:26px;bottom:2px;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl li.done::before{background:var(--green2)}
+.tl .dot{position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);color:#fff;font-size:13px;font-weight:700}
+.tl .done .dot{background:var(--green2);border-color:var(--green2)}
+.tl .now .dot{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 18%,var(--panel))}
+.tl .now .dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.tl .now .dot::after{animation:none}}
+.tl .bad .dot{background:var(--coral);border-color:var(--coral)}
+.tl b{display:block;font-size:16px}
+.tl time{display:block;font-size:13px;color:var(--mute)}
+.tl p{margin:4px 0 0;font-size:15px}
+.tl .todo b{color:var(--mute);font-weight:500}
+.tech{margin-top:16px}
+.tech summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--green2);min-height:32px}
+.tech pre{margin-top:8px}
+.det h3{font-size:18px;margin-bottom:10px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+@media(max-width:820px){.body{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}nav button{flex:none}.det{grid-template-columns:1fr}}
+@media(max-width:600px){.g2{grid-template-columns:1fr}.track{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.who span{display:none}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td>*{text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
+
+/* design pass */
+h1,h2,h3{letter-spacing:-.015em}
+.head h1{font-size:clamp(28px,3.2vw,40px);font-weight:800}
+.top{padding:12px max(2vw,16px);box-shadow:inset 0 -3px 0 #0a3a30}
+.brand{font-weight:800;letter-spacing:-.01em}
+.brand i{border-color:#dff2e6}
+.who{line-height:1.2}
+.who small{display:block;font-size:12px;opacity:.75}
+.av{background:#dff2e6;color:#0f4d40}
+nav{padding:20px 12px}
+nav button.on{background:var(--lime);color:light-dark(#0f4d40,#dff2e6);font-weight:600;box-shadow:inset 3px 0 0 var(--green2)}
+nav .n{background:var(--green2);color:light-dark(#fff,#0c1311)}
+/* catalog: one list per group instead of a field of identical cards */
+.grp h2{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px}
+.cats{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.cat{width:100%;border:0;border-radius:0;border-bottom:1px solid var(--line);background:transparent;min-height:68px;padding:12px 18px;transition:background .12s}
+.cat:last-child{border-bottom:0}
+.cat:hover{background:color-mix(in srgb,var(--lime) 55%,transparent);box-shadow:none}
+.cat:hover .go{color:var(--green2);transform:translateX(2px)}
+.cat .go{transition:transform .12s}
+.cat .ic{background:var(--lime)}
+.cat .ic svg{color:var(--green2)}
+.cat b{font-size:16px;font-weight:700}
+@media(min-width:900px){#catlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px;align-items:start}#catlist .grp{margin:0}}
+/* ticket stub: the one bold element */
+.ticket{display:grid;grid-template-columns:200px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:4px 0 18px;overflow:hidden}
+.stub{position:relative;background:var(--green);color:#fff;padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.stub::after{content:"";position:absolute;top:10px;bottom:10px;right:-1px;border-right:3px dotted var(--bg)}
+.stub small{font-size:13px;opacity:.8}
+.stub .num{font-family:"Schibsted Grotesk",sans-serif;font-weight:800;font-size:30px;letter-spacing:-.01em;line-height:1}
+.stub .st{align-self:flex-start;background:#fff!important}
+.ticket .route{padding:22px 24px 18px}
+.ticket .track{margin:0}
+.tk{padding-top:30px}
+.tk::before{height:4px;top:9px}
+.tk.now::after{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 25%,var(--panel))}
+.tk.bad::before{background:var(--line)}
+.det .card h3{font-size:17px}
+.stats .stat b{font-weight:800}
+.chip.on{background:var(--green2);border-color:var(--green2);color:light-dark(#fff,#0c1311)}
+.btn.main{background:var(--green2);border-color:var(--green2);color:light-dark(#fff,#0c1311)}
+.btn.main:hover{background:var(--green)}
+:root[data-mode=dark] .btn.main:hover{background:#6fd3b8}
+@media(max-width:600px){.ticket .track{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:14px}.top{flex-wrap:nowrap;gap:8px}.brand{font-size:15px}.top .btn{padding:6px 10px;font-size:14px}.mode{min-width:38px;min-height:38px}}
+@media(max-width:640px){.ticket{grid-template-columns:1fr}.stub{flex-direction:row;align-items:center}.stub::after{display:none}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <button class="mode" type="button" data-mode-toggle aria-label="Switch light or dark mode"></button>
+  <form class="signin" id="loginForm" novalidate>
+    <div class="lbrand"><i></i>IT Service Desk</div>
+    <h2>Sign in</h2>
+    <div class="field"><label for="u">Username</label><input id="u" autocomplete="username" placeholder="e.g. s.khan"></div>
+    <div class="field"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password"></div>
+    <p class="err" id="lerr"></p>
+    <button class="btn main" type="submit">Sign in</button>
+    <div class="demo">
+      <small>Demo accounts for the lab. Tap one to fill it in.</small>
+      <div id="accts"></div>
+    </div>
+  </form>
+</section>
+
+<section id="app" class="hide">
+  <header class="top">
+    <div class="brand"><i></i>IT Service Desk</div>
+    <div class="who"><div class="av" id="wav"></div><span id="wname"></span></div>
+    <button class="mode" type="button" data-mode-toggle aria-label="Switch light or dark mode"></button>
+    <button class="btn" id="logout" type="button">Sign out</button>
+  </header>
+  <div class="body">
+    <nav id="nav"></nav>
+    <main id="view"></main>
+  </div>
+</section>
+
+<script>
+{
+// Light by default; the choice is remembered in this browser
+const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+function setMode(m) {
+  document.documentElement.dataset.mode = m;
+  try { localStorage.setItem('itportal.mode', m); } catch(e) {}
+  document.querySelectorAll('[data-mode-toggle]').forEach(b => { b.innerHTML = m === 'dark' ? SUN : MOON; b.title = m === 'dark' ? 'Light mode' : 'Dark mode'; });
+}
+let mode0 = 'light'; try { mode0 = localStorage.getItem('itportal.mode') || 'light'; } catch(e) {}
+setMode(mode0);
+document.addEventListener('click', e => { if (e.target.closest('[data-mode-toggle]')) setMode(document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark'); });
+
+// All checks (login, who may approve, what each person may ask for) run in the portal-api
+// Azure Function. The page only shows what the API returns.
+const API_URL = "https://func-it-agent-demo-bhdafma5h8azh6bm.canadacentral-01.azurewebsites.net/api/portal-api";
+const LIVE = location.hostname.endsWith('github.io');   // anywhere else the page runs a local preview
+
+// Demo accounts shown on the sign-in screen (no passwords here; they live hashed in Azure)
+const USERS = [
+  {u:'s.khan', name:'Sara Khan', dept:'Finance', role:'user', label:'Requester'},
+  {u:'l.alharbi', name:'Laila Alharbi', dept:'Finance', role:'manager', label:'Finance Manager'},
+  {u:'o.hassan', name:'Omar Hassan', dept:'IT', role:'admin', label:'IT Admin'}
+];
+const ROLE_NAME = {user:'Requester', manager:'Manager', admin:'IT Admin'};
+// Each employee's manager comes from their department (company-ad-knowledge-kau.md, section 6)
+const DEPT_MANAGER = {HR:{u:'s.ahmed',name:'Sarah Ahmed'}, IT:{u:'o.hassan',name:'Omar Hassan'}, Finance:{u:'l.alharbi',name:'Laila Alharbi'},
+  Marketing:{u:'d.miller',name:'David Miller'}, Sales:{u:'n.alqahtani',name:'Noura Alqahtani'}, Operations:{u:'k.alzahrani',name:'Khalid Alzahrani'}};
+const ST_TEXT = {Pending:'Pending approval'};
+const stTxt = s => ST_TEXT[s] || s;
+
+const ICON = {
+  user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c0-3.9 3.1-7 7-7s7 3.1 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19 4v6M16 7h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  printer:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  folder:'<path d="M3 6h7l2 2h9v11H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 14h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  key:'<circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12h9M18 12v3M21 12v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  off:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c0-3.9 3.1-7 7-7 1.5 0 2.9.5 4 1.2M16 17l5 5M21 17l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  move:'<path d="M3 7h13l-3-3M21 17H8l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  group:'<circle cx="9" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  pc:'<rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  wrench:'<path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L20 11l-9 9-3-3 9-9-.6-.6a4 4 0 0 0-4.9-4.9l2.5 2.5-1.5 1.5L9 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  pulse:'<path d="M3 12h4l2-5 4 10 2-5h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  clock:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+};
+
+// kau.local lab values (match company-ad-knowledge-kau.md)
+const DEPTS = ['HR','IT','Finance','Marketing','Sales','Operations'];
+const PRINTERS = ['PRN-HR-F1','PRN-FIN-F2','PRN-IT-F3','PRN-SALES-F1','PRN-MKT-F2','PRN-OPS-F3'];
+const FOLDERS = ['HR','Finance','IT','Marketing','Sales','Operations','Public'];
+const DEPT_PRINTER = {HR:'PRN-HR-F1', Finance:'PRN-FIN-F2', IT:'PRN-IT-F3', Sales:'PRN-SALES-F1', Marketing:'PRN-MKT-F2', Operations:'PRN-OPS-F3'};
+// Employees and managers only see their own department's printer and folder; the IT admin sees all
+const ownOnly = (k, opts) => {
+  if (!me || me.role === 'admin') return opts;
+  if (k === 'printer') return [DEPT_PRINTER[me.dept]];
+  if (k === 'folder') return [me.dept];
+  return opts;
+};
+const MACHINES = ['kaudpmp01','kaucl01','kaudc01','kaups01'];
+const SERVICES = ['Spooler','wuauserv','BITS','DNS','Netlogon'];
+const DESC = ['description','Describe the request','textarea',false,''];
+
+// Every type goes to the AI agent. requestType is the text the Function App passes to the agent.
+// Fields: [key, label, input type, required, example or options]. 'me' fills in the signed-in username.
+const TYPES = [
+  {id:'new_user', cat:'People', title:'New employee', desc:'Create the account, department group and PC for a new hire', icon:'user', roles:['admin'], fields:[
+    ['name','Full name','text',true,'Huda Alharthi'],['department','Department','select',true,DEPTS],['title','Job title','text',false,'HR Specialist'],DESC]},
+  {id:'Contractor account', cat:'People', title:'Contractor account', desc:'Temporary account that expires on an end date', icon:'clock', roles:['admin'], fields:[
+    ['name','Full name','text',true,'Ali Hamdan'],['department','Department','select',true,DEPTS],['endDate','End date','date',true,''],DESC]},
+  {id:'Employee leaving', cat:'People', title:'Employee leaving', desc:'Disable the account and PC, remove access, move to Disabled Users', icon:'off', roles:['admin'], fields:[
+    ['user','Username','text',true,'j.wilson'],['lastDay','Last working day','date',false,''],DESC]},
+  {id:'Move department', cat:'People', title:'Move to another department', desc:'Change department, manager, OU and groups', icon:'move', roles:['admin'], fields:[
+    ['user','Username','text',true,'e.davis'],['department','New department','select',true,DEPTS],DESC]},
+  {id:'Printer access', cat:'Access', title:'Printer access', desc:'Use a department printer', icon:'printer', roles:['user','manager','admin'], fields:[
+    ['user','For user','text',true,'me'],['printer','Printer','select',true,PRINTERS],DESC]},
+  {id:'Printer problem', cat:'Devices and support', title:'Printer problem', desc:'A printer is stuck or not printing', icon:'printer', roles:['user','manager','admin'], fields:[
+    ['printer','Printer','select',true,PRINTERS],['description','What happens','textarea',true,'Nothing prints, jobs are stuck']]},
+  {id:'Shared folder access', cat:'Access', title:'Shared folder access', desc:'Read only, or read and write with manager approval', icon:'folder', roles:['user','manager','admin'], fields:[
+    ['user','For user','text',true,'me'],['folder','Folder','select',true,FOLDERS],['access','Access level','select',true,['Read only','Read and write']],DESC]},
+  {id:'Locked account', cat:'Access', title:'Locked account or password', desc:'Unlock the account and reset the password', icon:'key', roles:['user','manager','admin'], fields:[
+    ['user','Username','text',true,'me'],['description','What happens','textarea',false,'I cannot sign in']]},
+  {id:'New computer', cat:'Devices and support', title:'Computer for an employee', desc:'Register a PC. Extra or replacement PCs go to IT for approval', icon:'pc', roles:['user','manager','admin'], fields:[
+    ['user','For user','text',true,'me'],DESC]},
+  {id:'Group membership', cat:'Access', title:'Add to a group', desc:'Add a user to a security group', icon:'group', roles:['admin'], fields:[
+    ['user','Username','text',true,'s.khan'],['group','Group name','text',true,'GRP-Printer-HR-F1'],DESC]},
+  {id:'Service problem', cat:'Devices and support', title:'Service problem', desc:'Check or restart a Windows service on a machine', icon:'wrench', roles:['admin'], fields:[
+    ['machine','Machine','select',true,MACHINES],['service','Service','select',true,SERVICES],DESC]},
+  {id:'Diagnostics', cat:'Devices and support', title:'Diagnostics', desc:'Reachability, disk space, uptime of a machine', icon:'pulse', roles:['admin'], fields:[
+    ['machine','Machine','select',true,MACHINES],['description','What to check','textarea',true,'Is it reachable and how much free disk space does it have?']]}
+];
+const typeOf = id => TYPES.find(t => t.id === id) || {id, title:id, icon:'user', fields:[]};
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const initials = n => n.split(' ').map(w => w[0]).slice(0,2).join('');
+const fmt = t => new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+
+// storage: this browser only (lab demo)
+const ago = h => Date.now() - h*3600e3;
+const SAMPLE = [
+  {id:'TKT-1040', type:'Shared folder access', by:'Sara Khan', role:'user', requester:'s.khan', at:ago(0.5), status:'Pending', approver:'l.alharbi', approverName:'Laila Alharbi', data:{requestType:'Shared folder access', requester:'s.khan', user:'s.khan', folder:'Finance', access:'Read and write', description:'I prepare the monthly budget files'}},
+  {id:'TKT-1041', type:'Printer access', by:'Sara Khan', role:'user', requester:'s.khan', at:ago(30), status:'Completed', approvedAt:ago(29.95), doneAt:ago(29.9), approver:'l.alharbi', approverName:'Laila Alharbi', managerNote:'Approved by Laila Alharbi', data:{requestType:'Printer access', requester:'s.khan', user:'s.khan', printer:'PRN-FIN-F2'}, reply:'Add-ADGroupMember -Identity "GRP-Printer-FIN-F2" -Members "s.khan"\n\n---\nExecution: SUCCESS', exec:'SUCCESS'},
+  {id:'TKT-1043', type:'New computer', by:'Sara Khan', role:'user', requester:'s.khan', at:ago(2), status:'Escalated', approvedAt:ago(1.8), doneAt:ago(1.79), approver:'l.alharbi', approverName:'Laila Alharbi', managerNote:'Approved by Laila Alharbi', data:{requestType:'New computer', requester:'s.khan', user:'s.khan', approvedBy:'l.alharbi'}, reply:'ESCALATE: s.khan already has an enabled computer. An extra or replacement computer needs budget approval from IT.\n\n---\nExecution: ESCALATED', exec:'ESCALATED'}
+];
+let reqs = [], token = '';
+try { token = sessionStorage.getItem('itportal.token') || ''; } catch(e) {}
+
+async function api(action, body) {
+  if (!LIVE) return mockApi(action, body || {});
+  const resp = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'application/json', ...(token ? {Authorization:'Bearer ' + token} : {})}, body:JSON.stringify({action, ...(body || {})})});
+  let out = {}; try { out = await resp.json(); } catch(e) {}
+  if (resp.status === 401 && action !== 'login') { signOut(); throw new Error(out.error || 'Sign in again.'); }
+  if (!resp.ok) throw new Error(out.error || `The service answered ${resp.status}.`);
+  return out;
+}
+async function refresh() { reqs = (await api('list')).requests || []; }
+
+// Preview only (claude.ai, local file): the same rules as portal-api, kept in this browser
+const MKEY = 'itportal.preview.v5';
+function mockApi(action, b) {
+  let db; try { db = JSON.parse(localStorage.getItem(MKEY)) || SAMPLE.slice(); } catch(e) { db = SAMPLE.slice(); }
+  const put = () => { try { localStorage.setItem(MKEY, JSON.stringify(db)); } catch(e) {} };
+  const who = USERS.find(x => x.u === token);
+  const strip = r => who && who.role === 'admin' ? r : (({reply, exec, ticketRef, ...v}) => v)(r);
+  const finish = r => { r.status = 'Waiting'; r.reply = 'Preview: nothing was sent to Azure.'; r.exec = 'NOT_RUN'; r.doneAt = Date.now(); };
+  if (action === 'login') { const x = USERS.find(y => y.u === String(b.username).trim().toLowerCase()); if (!x) throw new Error('Username or password is not right.'); return {token:x.u, user:x}; }
+  if (!who) throw new Error('Sign in again.');
+  if (action === 'list') return {requests: db.filter(r => who.role === 'admin' || r.requester === who.u || r.approver === who.u).map(strip)};
+  if (action === 'submit') {
+    const d = {...b.data, requester:who.u}; delete d.approvedBy;
+    const r = {id:'TKT-' + (1044 + db.length), type:d.requestType, by:who.name, role:who.role, requester:who.u, at:Date.now(), status:'Running', data:d};
+    if (who.role === 'user') { const m = DEPT_MANAGER[who.dept]; r.status = 'Pending'; r.approver = m.u; r.approverName = m.name; } else finish(r);
+    db.unshift(r); put(); return {request:strip(r)};
+  }
+  const r = db.find(x => x.id === b.id); if (!r) throw new Error('Request not found.');
+  if (action === 'approve' || action === 'reject') {
+    if (r.status !== 'Pending' || r.approver !== who.u) throw new Error('This request is not waiting for your approval.');
+    r.approvedAt = Date.now(); r.managerNote = `${action === 'approve' ? 'Approved' : 'Rejected'} by ${who.name}`;
+    if (action === 'reject') r.status = 'Rejected'; else { r.data.approvedBy = who.u; finish(r); }
+  } else {
+    if (who.role !== 'admin') throw new Error('Only the IT admin can do this.');
+    r.status = action === 'close' ? 'Completed' : 'Rejected'; r.adminNote = `${action === 'close' ? 'Done' : 'Rejected'} by ${who.name}`; r.adminAt = Date.now();
+  }
+  put(); return {request:strip(r)};
+}
+
+let me = null, page = 'home', filter = 'All', openType = null, openReq = null;
+
+// ---------- login ----------
+$('accts').innerHTML = USERS.map(x => `<button class="acct" type="button" data-u="${x.u}"><div class="av">${initials(x.name)}</div><div><b>${x.name}</b><br><em>${x.label}</em></div><code>${x.u}</code></button>`).join('');
+$('accts').onclick = e => { const b = e.target.closest('.acct'); if (!b) return; $('u').value = b.dataset.u; $('p').focus(); };
+if (!LIVE) document.querySelector('.demo small').textContent = 'Preview: tap an account, any password works. On the live site passwords are checked in Azure.';
+else document.querySelector('.demo small').textContent = 'Lab accounts. Tap one to fill in the username.';
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; $('lerr').textContent = '';
+  try {
+    const out = await api('login', {username:$('u').value.trim(), password:$('p').value});
+    token = out.token; try { sessionStorage.setItem('itportal.token', token); sessionStorage.setItem('itportal.me', JSON.stringify(out.user)); } catch(err) {}
+    await signIn(out.user);
+  } catch(err) { $('lerr').textContent = err.message; }
+  btn.disabled = false;
+};
+async function signIn(x) {
+  me = {...x, label: x.role === 'manager' ? `${x.dept} Manager` : ROLE_NAME[x.role]};
+  $('login').classList.add('hide'); $('app').classList.remove('hide');
+  $('wav').textContent = initials(me.name); $('wname').innerHTML = `${esc(me.name)}<small>${esc(me.label)}</small>`;
+  try { await refresh(); } catch(e) {}
+  go(me.role === 'admin' ? 'queue' : me.role === 'manager' ? 'approvals' : 'home');
+}
+function signOut() {
+  me = null; token = ''; reqs = []; try { sessionStorage.removeItem('itportal.token'); sessionStorage.removeItem('itportal.me'); } catch(e) {}
+  $('app').classList.add('hide'); $('login').classList.remove('hide'); $('p').value = '';
+}
+$('logout').onclick = signOut;
+
+// ---------- navigation ----------
+const BAD = ['Failed','Escalated','Blocked'];
+function navItems() {
+  const mine = reqs.filter(r => r.requester === me.u).length;
+  const open = reqs.filter(r => r.status === 'Waiting' || BAD.includes(r.status)).length;
+  const toApprove = reqs.filter(r => r.status === 'Pending' && r.approver === me.u).length;
+  if (me.role === 'admin') return [['queue','All requests',open],['home','New request',''],['mine','My requests','']];
+  if (me.role === 'manager') return [['approvals','Approvals',toApprove],['team','My team',''],['home','New request',''],['mine','My requests','']];
+  return [['home','New request',''],['mine','My requests',mine]];
+}
+function go(p, extra) {
+  page = p; openType = null; openReq = null;
+  if (extra && extra.type) openType = extra.type;
+  if (extra && extra.req) openReq = extra.req;
+  $('nav').innerHTML = navItems().map(([k,l,n]) => `<button type="button" data-p="${k}" class="${k===p?'on':''}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('');
+  render(); window.scrollTo(0,0);
+}
+
+function render() {
+  const v = $('view');
+  if (openReq) return v.innerHTML = detailView(openReq);
+  if (openType) return v.innerHTML = formView(openType);
+  if (page === 'home') return v.innerHTML = catalogView();
+  if (page === 'mine') return v.innerHTML = listView(reqs.filter(r => r.requester === me.u), 'My requests', 'Everything you have submitted and where it is now.', false);
+  if (page === 'queue') return v.innerHTML = queueView();
+  if (page === 'approvals') return v.innerHTML = listView(reqs.filter(r => r.status === 'Pending' && r.approver === me.u), 'Approvals', `Requests from your ${me.dept} team that need your approval before they are processed.`, true, true);
+  if (page === 'team') return v.innerHTML = listView(reqs.filter(r => r.approver === me.u), 'My team', `Every request from your ${me.dept} team and what happened to it.`, true, true);
+}
+
+// ---------- requester ----------
+function catalogView() {
+  const list = TYPES.filter(t => t.roles.includes(me.role));
+  const cats = ['Access','Devices and support','People'];
+  return `<div class="head"><div><h1>What do you need?</h1><p>Pick a request.${me.role==='user'?' Requests go to your manager for approval first.':''}</p></div></div>
+  <div class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search requests, e.g. printer" autocomplete="off"></div>
+  <div id="catlist">${cats.map(c => { const ts = list.filter(t => t.cat === c); return ts.length ? `<section class="grp" data-g="${c}"><h2>${c}</h2><div class="cats">${ts.map(t => `<button class="cat" type="button" data-t="${esc(t.id)}" data-k="${esc((t.title+' '+t.desc).toLowerCase())}"><i class="ic"><svg viewBox="0 0 24 24">${ICON[t.icon]}</svg></i><div><b>${t.title}</b><span>${t.desc}</span></div><i class="go">›</i></button>`).join('')}</div></section>` : ''; }).join('')}</div>
+  <p class="empty hide" id="qnone">No request matches that. Try another word.</p>
+  ${LIVE?'':'<p class="note">Preview: requests stay in this browser and nothing reaches Azure.</p>'}`;
+}
+function input(f) {
+  const [k,l,type,req,ex] = f; const id = 'f-' + k;
+  const lab = `<label for="${id}">${l}${req?' <span class="req">*</span>':''}</label>`;
+  if (type === 'select') return `<div class="field">${lab}<select id="${id}">${ownOnly(k, ex).map(o => `<option value="${esc(o)}">${esc(o || '(none)')}</option>`).join('')}</select></div>`;
+  if (type === 'textarea') return `<div class="field" style="grid-column:1/-1">${lab}<textarea id="${id}" rows="3" placeholder="${esc(ex)}"></textarea></div>`;
+  const val = ex === 'me' ? me.u : '';
+  const lock = ex === 'me' && me.role === 'user' ? ' readonly' : '';
+  return `<div class="field">${lab}<input id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ex === 'me' ? '' : ex)}"${lock}></div>`;
+}
+function formView(id) {
+  const t = typeOf(id);
+  return `<button class="back" type="button" data-act="home">‹ All requests</button>
+  <div class="head"><div><h1>${t.title}</h1><p>${t.desc}.</p></div></div>
+  <form class="card form" id="rf" novalidate><div class="g2">${t.fields.map(input).join('')}</div>
+  <p class="err" id="ferr"></p>
+  <div class="acts"><button class="btn" type="button" data-act="home">Cancel</button><button class="btn main" type="submit">Submit request</button></div></form>`;
+}
+async function submit(t) {
+  const data = {};
+  for (const [k,l,,req] of t.fields) { const v = $('f-'+k).value.trim(); if (req && !v) { $('ferr').textContent = `Please fill in “${l}”.`; $('f-'+k).focus(); return; } if (v) data[k] = v; }
+  const payload = {requestType:t.id, ...data};
+  if (!payload.description) payload.description = `${t.title}${data.user ? ' for ' + data.user : ''}`;
+  const btn = document.querySelector('#rf button[type=submit]'); btn.disabled = true; btn.textContent = me.role === 'user' ? 'Sending…' : 'Working… this can take a minute';
+  try {
+    const out = await api('submit', {data:payload});
+    await refresh(); go('mine', {req:out.request.id});
+  } catch(e) { $('ferr').textContent = e.message; btn.disabled = false; btn.textContent = 'Submit request'; }
+}
+async function act(action, id, btn) {
+  if (btn) { btn.disabled = true; if (action === 'approve') btn.textContent = 'Approving… this can take a minute'; }
+  try { await api(action, {id}); await refresh(); go(page, {req:id}); }
+  catch(e) { alertLine(e.message); if (btn) btn.disabled = false; }
+}
+function alertLine(m) { const el = document.querySelector('#view .acts'); if (el) el.insertAdjacentHTML('beforebegin', `<p class="err" style="text-align:right">${esc(m)}</p>`); }
+
+// ---------- shared list ----------
+const label = r => r.data.name || r.data.user || r.data.printer || r.data.folder || r.data.machine || '';
+function rows(list, admin) {
+  if (!list.length) return `<div class="empty">No requests here yet.</div>`;
+  return `<div class="card" style="padding:4px 8px"><table class="stack"><thead><tr><th>Request</th><th>Type</th>${admin?'<th>Requested by</th>':''}<th>Submitted</th><th>Status</th></tr></thead><tbody>
+  ${list.map(r => `<tr data-r="${esc(r.id)}"><td data-l="Request"><span class="id">${esc(r.id)}</span><small>${esc(label(r))}</small></td><td data-l="Type">${esc(typeOf(r.type).title)}</td>${admin?`<td data-l="By">${esc(r.by)}<small>${ROLE_NAME[r.role]||''}</small></td>`:''}<td data-l="Submitted" style="white-space:nowrap">${fmt(r.at)}</td><td data-l="Status"><span class="st ${esc(r.status)}">${esc(stTxt(r.status))}</span></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function listView(list, title, sub, admin, noNew) {
+  return `<div class="head"><div><h1>${title}</h1><p>${sub}</p></div>${noNew?'':'<button class="btn main" type="button" data-act="home">New request</button>'}</div>${rows(list, admin)}
+  ${list.some(r => r.sample) ? '<p class="note">TKT-1040 to 1043 are sample requests for the demo.</p>' : ''}`;
+}
+
+// ---------- admin ----------
+const GROUPS = {
+  'Unprocessed': ['Pending','Waiting','Running'],
+  'Processed': ['Completed','Rejected'],
+  'Failed, escalated or blocked': BAD
+};
+function queueView() {
+  const n = g => reqs.filter(r => GROUPS[g].includes(r.status)).length;
+  const fs = ['All', ...Object.keys(GROUPS)];
+  const list = filter === 'All' ? reqs : reqs.filter(r => GROUPS[filter].includes(r.status));
+  return `<div class="head"><div><h1>All requests</h1><p>The whole system in one place: what is waiting, what is done, and what needs you.</p></div></div>
+  <div class="stats">
+    <button type="button" class="stat hot" data-f="Failed, escalated or blocked"><b>${n('Failed, escalated or blocked')}</b><span>Need an IT admin</span></button>
+    <button type="button" class="stat" data-f="Unprocessed"><b>${n('Unprocessed')}</b><span>Unprocessed</span></button>
+    <button type="button" class="stat" data-f="Processed"><b>${n('Processed')}</b><span>Processed</span></button>
+    <button type="button" class="stat" data-f="All"><b>${reqs.length}</b><span>All requests</span></button>
+  </div>
+  <div class="chips">${fs.map(f => `<button type="button" class="chip ${f===filter?'on':''}" data-f="${f}">${f}</button>`).join('')}</div>
+  ${rows(list, true)}
+  ${reqs.some(r => r.sample) ? '<p class="note">TKT-1040 to 1043 are sample requests for the demo.</p>' : ''}`;
+}
+// Plain-language reading of the agent answer
+function readReply(r) {
+  const txt = r.reply || '';
+  const esc1 = (txt.match(/ESCALATE:\s*(.+)/i) || [])[1] || '';
+  const sum = (txt.match(/Summary:\s*(.+)/i) || [])[1] || '';
+  const ex = txt.match(/Execution:\s*([A-Z_]+)(?:\s*\(([^)]*)\))?/);
+  return {escalate:esc1.trim(), summary:sum.trim(), exec:ex ? ex[1] : (r.exec||''), execMsg:ex && ex[2] ? ex[2].trim() : ''};
+}
+function detailView(id) {
+  const r = reqs.find(x => x.id === id); if (!r) return '';
+  const t = typeOf(r.type); const admin = me.role === 'admin';
+  const s = r.status, a = readReply(r);
+  const held = s === 'Escalated' || s === 'Blocked';
+  const pend = s === 'Pending', rejM = s === 'Rejected' && r.managerNote && !r.exec && !r.reply;
+  const fin = s === 'Completed' ? 'done' : (held || s === 'Failed' || s === 'Rejected') ? 'bad' : '';
+  // Employees and managers see a simple path; the IT admin also sees the AI agent step and its answer
+  const steps = [['Submitted','done']];
+  if (r.approver) steps.push(['Manager approval', pend?'now':(rejM?'bad':'done')]);
+  steps.push(['In progress', pend||rejM?'':(s==='Running'?'now':(s==='Failed'&&!r.exec?'bad':'done'))]);
+  steps.push([held ? 'IT review' : s === 'Rejected' ? 'Rejected' : 'Done', rejM ? '' : fin]);
+  const names = Object.fromEntries(t.fields.map(([k,l]) => [k,l]));
+  const fields = Object.entries(r.data).filter(([k,v]) => !['requestType','approvedBy'].includes(k) && v).map(([k,v]) => [k === 'requester' ? 'Requested by' : (names[k] || k), v]);
+  const canAct = admin && (s === 'Waiting' || BAD.includes(s));
+  const canApprove = pend && r.approver === me.u;
+  const msg = pend ? `Waiting for ${esc(r.approverName)}, your department manager, to approve.`
+    : rejM ? `${esc(r.approverName)} rejected this request.`
+    : s === 'Running' ? 'Your request is being processed. This usually takes under a minute.'
+    : s === 'Completed' ? 'Done. Your request has been completed.'
+    : s === 'Rejected' ? 'IT rejected this request.'
+    : held ? 'This request needs a review by the IT team. They will follow up with you.'
+    : s === 'Failed' ? 'Something went wrong. The IT team will look at it.'
+    : 'Waiting to be processed.';
+  const notes = `${r.managerNote?`<p class="note">Manager: ${esc(r.managerNote)}</p>`:''}${r.adminNote?`<p class="note">IT admin: ${esc(r.adminNote)}</p>`:''}`;
+  const side = admin
+    ? `<div class="card"><h3>Technical details</h3>${r.reply?`<pre class="reply">${esc(r.reply)}</pre>`:`<p style="margin:0;color:var(--mute)">${esc(msg)}</p>`}${notes}</div>`
+    : `<div class="card"><h3>Status</h3><p style="margin:0">${msg}</p>${notes}</div>`;
+  return `<button class="back" type="button" data-act="${page}">‹ Back</button>
+  <div class="head"><div><h1>${t.title}</h1><p>Requested by ${esc(r.by)} on ${fmt(r.at)}</p></div></div>
+  <div class="ticket"><div class="stub"><div><small>Ticket</small><div class="num">${esc(r.id)}</div></div><span class="st ${esc(s)}">${s==='Running'?'In progress':esc(stTxt(s))}</span></div>
+  <div class="route"><div class="track" style="grid-template-columns:repeat(${steps.length},minmax(0,1fr))">${steps.map(([l,c]) => `<div class="tk ${c}"><b>${l}</b></div>`).join('')}</div></div></div>
+  <div class="det">
+    <div class="card"><h3>Details</h3><dl class="kv">${fields.map(([l,v]) => `<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
+    ${side}
+  </div>
+  <div class="acts" style="margin-top:16px">
+    ${canApprove ? '<button class="btn warn" type="button" data-act="mreject">Reject</button><button class="btn main" type="button" data-act="mapprove">Approve</button>' : ''}
+    ${canAct ? '<button class="btn warn" type="button" data-act="reject">Reject</button><button class="btn main" type="button" data-act="approve">Mark as done</button>' : ''}
+  </div>`;
+}
+
+// ---------- events ----------
+$('view').onclick = e => {
+  const c = e.target.closest('[data-t],[data-r],[data-f],[data-act]'); if (!c) return;
+  if (c.dataset.t) return go('home', {type:c.dataset.t});
+  if (c.dataset.r) return go(page, {req:c.dataset.r});
+  if (c.dataset.f) { filter = c.dataset.f; return render(); }
+  const a = c.dataset.act;
+  if (a === 'mapprove') return act('approve', openReq, c);
+  if (a === 'mreject') return act('reject', openReq, c);
+  if (a === 'approve') return act('close', openReq, c);
+  if (a === 'reject') return act('dismiss', openReq, c);
+  if (['queue','mine','approvals','team'].includes(a)) { return refresh().catch(()=>{}).then(() => go(a)); }
+  go(a);
+};
+$('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; refresh().catch(()=>{}).then(() => go(b.dataset.p)); };
+$('view').oninput = e => {
+  if (e.target.id !== 'q') return;
+  const q = e.target.value.trim().toLowerCase(); let any = false;
+  document.querySelectorAll('#catlist .grp').forEach(g => { let n = 0; g.querySelectorAll('.cat').forEach(c => { const ok = !q || c.dataset.k.includes(q); c.classList.toggle('hide', !ok); if (ok) n++; }); g.classList.toggle('hide', !n); if (n) any = true; });
+  $('qnone').classList.toggle('hide', any);
+};
+$('view').onsubmit = e => {
+  e.preventDefault();
+  if (openType) submit(typeOf(openType));
+};
+
+try { const saved = JSON.parse(sessionStorage.getItem('itportal.me') || 'null'); if (token && saved) signIn(saved); } catch(e) {}
+}
+</script>
+</body>
+</html>
